@@ -5,12 +5,12 @@ import 'pages/home_page.dart';
 import 'services/notification_service.dart';
 import 'state/timer_model.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final notifications = NotificationService();
-  await notifications.init();
-  await notifications.loadAlarmMuted();
+  // 先出界面再初始化通知/恢复静音配置（后台完成），不阻塞首帧。
   runApp(TimerApp(notifications: notifications));
+  notifications.init().then((_) => notifications.loadAlarmMuted());
 }
 
 class TimerApp extends StatelessWidget {
