@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 一条触发过的定时记录（计时完成或被停止时写入）。
@@ -51,8 +52,8 @@ class SharedPrefsStore implements KeyValueStore {
   }
 }
 
-/// 历史记录存取：持久化，只保留最近 5 条。
-class HistoryStore {
+/// 历史记录存取：持久化，只保留最近 5 条；变更后通知监听者刷新界面。
+class HistoryStore extends ChangeNotifier {
   HistoryStore({KeyValueStore? store}) : _store = store ?? SharedPrefsStore();
 
   static const _key = 'timer_history';
@@ -68,13 +69,17 @@ class HistoryStore {
         .toList();
   }
 
-  /// 插入头部并截断至 [maxEntries] 条。
+  /// 插入头部并截断至 [maxEntries] 条；相同定时秒数的旧记录会被删掉，
+  /// 保证每个定时时长在历史中唯一。
   Future<void> add(TimerHistory entry) async {
     final list = await load();
+    // 移除与新的定时时长相同的旧记录（无论完成还是手动停止）。
+    list.removeWhere((e) => e.totalSeconds == entry.totalSeconds);
     list.insert(0, entry);
     if (list.length > maxEntries) {
       list.removeRange(maxEntries, list.length);
     }
     await _store.setString(_key, jsonEncode(list));
+    notifyListeners();
   }
 }

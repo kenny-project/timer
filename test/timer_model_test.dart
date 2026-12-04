@@ -22,34 +22,29 @@ class _FakeNotifier implements TimerNotifier {
   void cancel() => log.add('cancel');
 }
 
-class _FakeKeeper implements ScreenKeeper {
-  bool awake = false;
-  @override
-  void setAwake(bool awake) => this.awake = awake;
-}
-
 void main() {
   late _FakeNotifier notifier;
-  late _FakeKeeper keeper;
   late TimerModel model;
   final events = <(Duration, bool)>[];
 
   setUp(() {
     notifier = _FakeNotifier();
-    keeper = _FakeKeeper();
     events.clear();
     model = TimerModel(
       notifier: notifier,
-      keeper: keeper,
-      onTimerEvent: (total, completed) => events.add((total, completed)),
+      onTimerEvent: (total, completed, startedAt) =>
+          events.add((total, completed)),
     );
   });
 
-  test('start → running，屏幕常亮，通知显示倒计时', () {
+  test('start → running，通知显示倒计时，并立即记录历史事件', () {
     fakeAsync((async) {
       model.start(const Duration(seconds: 3));
       expect(model.status, TimerStatus.running);
-      expect(keeper.awake, isTrue);
+      // 点开始瞬间就有历史记录（completed=false）
+      expect(events, hasLength(1));
+      expect(events.first.$1, const Duration(seconds: 3));
+      expect(events.first.$2, isFalse);
       async.elapse(const Duration(milliseconds: 300));
       expect(notifier.lastCountdown, const Duration(seconds: 3));
       expect(notifier.lastPaused, isFalse);
@@ -64,21 +59,39 @@ void main() {
       expect(formatDuration(model.displayRemaining), '00:01');
       async.elapse(const Duration(seconds: 2));
       expect(model.status, TimerStatus.finished);
-      expect(keeper.awake, isFalse);
       expect(notifier.log.contains('finished'), isTrue);
-      expect(events, hasLength(1));
-      expect(events.first.$1, const Duration(seconds: 2));
-      expect(events.first.$2, isTrue); // 自然完成
+      expect(events, hasLength(2)); // start + finish
+      expect(events.first.$2, isFalse); // 开始时写入
+      expect(events.last.$1, const Duration(seconds: 2));
+      expect(events.last.$2, isTrue); // 自然完成
+      model.stop(); // 清理超时走表定时器
     });
   });
 
-  test('暂停 → 冻结剩余时间且关闭常亮；恢复 → 继续', () {
+  test('超时后继续走表显示负数，stop 后回 idle', () {
+    fakeAsync((async) {
+      model.start(const Duration(seconds: 2));
+      async.elapse(const Duration(seconds: 5)); // 超时 3 秒
+      expect(model.status, TimerStatus.finished);
+      expect(model.displayRemaining, const Duration(seconds: -3));
+      expect(formatDuration(model.displayRemaining), '-00:03');
+      async.elapse(const Duration(seconds: 2));
+      expect(model.displayRemaining, const Duration(seconds: -5));
+      // 超时期间通知栏同步更新为负数（最后一次应为 -00:05）
+      expect(notifier.lastCountdown, const Duration(seconds: -5));
+      expect(notifier.lastPaused, isFalse);
+      model.stop();
+      expect(model.status, TimerStatus.idle);
+      expect(model.displayRemaining, Duration.zero);
+    });
+  });
+
+  test('暂停 → 冻结剩余时间；恢复 → 继续', () {
     fakeAsync((async) {
       model.start(const Duration(seconds: 10));
       async.elapse(const Duration(seconds: 4));
       model.pause();
       expect(model.status, TimerStatus.paused);
-      expect(keeper.awake, isFalse);
       final frozen = model.displayRemaining;
       async.elapse(const Duration(seconds: 3));
       expect(model.displayRemaining, frozen); // 冻结
@@ -87,22 +100,48 @@ void main() {
 
       model.resume();
       expect(model.status, TimerStatus.running);
-      expect(keeper.awake, isTrue);
       async.elapse(const Duration(seconds: 7));
       expect(model.status, TimerStatus.finished);
+      model.stop(); // 清理超时走表定时器
     });
   });
 
-  test('运行中手动停止 → 记录一条停止历史并取消通知', () {
+  test('超时暂停 → 冻结负数；恢复 → 继续走表；reset 回 idle', () {
+    fakeAsync((async) {
+      model.start(const Duration(seconds: 2));
+      async.elapse(const Duration(seconds: 5)); // 超时 3 秒
+      expect(model.status, TimerStatus.finished);
+      expect(model.overtimePaused, isFalse);
+
+      model.pause();
+      expect(model.overtimePaused, isTrue);
+      final frozen = model.displayRemaining;
+      expect(frozen, const Duration(seconds: -3));
+      async.elapse(const Duration(seconds: 4));
+      expect(model.displayRemaining, frozen); // 冻结不走
+      expect(notifier.lastPaused, isTrue); // 通知栏同步为暂停
+
+      model.resume();
+      expect(model.overtimePaused, isFalse);
+      async.elapse(const Duration(seconds: 2));
+      expect(model.displayRemaining, const Duration(seconds: -5));
+      expect(notifier.lastPaused, isFalse);
+
+      model.reset();
+      expect(model.status, TimerStatus.idle);
+      expect(model.displayRemaining, Duration.zero);
+    });
+  });
+
+  test('运行中手动停止 → 回 idle（历史已在 start 时记录）', () {
     fakeAsync((async) {
       model.start(const Duration(minutes: 1));
       async.elapse(const Duration(seconds: 5));
       model.stop();
       expect(model.status, TimerStatus.idle);
-      expect(events, hasLength(1));
-      expect(events.first.$2, isFalse); // 手动停止
+      expect(events, hasLength(1)); // 仅 start 时那条
+      expect(events.first.$2, isFalse); // 未自然完成
       expect(notifier.log.contains('cancel'), isTrue);
-      expect(keeper.awake, isFalse);
     });
   });
 
@@ -112,7 +151,7 @@ void main() {
       async.elapse(const Duration(seconds: 1));
       model.reset();
       expect(model.status, TimerStatus.idle);
-      expect(events, hasLength(1));
+      expect(events, hasLength(2)); // start + finish
     });
   });
 
@@ -126,6 +165,15 @@ void main() {
     expect(formatDuration(const Duration(hours: 1, minutes: 2, seconds: 3)), '1:02:03');
   });
 
+  test('HistoryStore.add 后通知监听者（界面据此即时刷新菜单）', () async {
+    final store = HistoryStore(store: _MemoryStore());
+    var notified = 0;
+    store.addListener(() => notified++);
+    await store.add(TimerHistory(totalSeconds: 60, triggeredAt: DateTime(2026, 1, 1), completed: true));
+    expect(notified, 1);
+    store.dispose();
+  });
+
   test('HistoryStore 只保留最近 5 条，最新在前', () async {
     final store = HistoryStore(store: _MemoryStore());
     for (var i = 0; i < 7; i++) {
@@ -137,6 +185,18 @@ void main() {
     expect(list, hasLength(5));
     expect(list.first.totalSeconds, 6);
     expect(list.last.totalSeconds, 2);
+  });
+
+  test('HistoryStore 相同定时秒数只保留一条，新记录替换旧记录', () async {
+    final store = HistoryStore(store: _MemoryStore());
+    await store.add(TimerHistory(totalSeconds: 60, triggeredAt: DateTime(2026, 1, 1, 8, 0), completed: true));
+    await store.add(TimerHistory(totalSeconds: 300, triggeredAt: DateTime(2026, 1, 1, 9, 0), completed: false));
+    await store.add(TimerHistory(totalSeconds: 60, triggeredAt: DateTime(2026, 1, 1, 10, 0), completed: true));
+    final list = await store.load();
+    expect(list, hasLength(2)); // 60 秒的旧记录被删掉
+    expect(list.first.totalSeconds, 60); // 新的 60 秒在最前
+    expect(list.first.triggeredAt, DateTime(2026, 1, 1, 10, 0));
+    expect(list.last.totalSeconds, 300);
   });
 }
 

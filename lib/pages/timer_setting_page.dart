@@ -82,24 +82,26 @@ class _TimerSettingPageState extends State<TimerSettingPage> {
                 for (final m in _quickMinutes)
                   OutlinedButton(
                     onPressed: () => _setQuickMinutes(m),
-                    child: RichText(
-                      textAlign: TextAlign.center,
-                      text: TextSpan(
-                        style: DefaultTextStyle.of(context)
-                            .style
-                            .copyWith(fontSize: 20, fontWeight: FontWeight.bold),
-                        children: [
-                          TextSpan(text: '$m\n'),
-                          TextSpan(
-                            text: '分钟',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.normal,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
-                            ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '$m',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '分钟',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],

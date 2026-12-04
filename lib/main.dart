@@ -9,6 +9,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final notifications = NotificationService();
   await notifications.init();
+  await notifications.loadAlarmMuted();
   runApp(TimerApp(notifications: notifications));
 }
 
@@ -24,9 +25,11 @@ class TimerApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
+        scaffoldBackgroundColor: Colors.black,
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF2962FF),
           brightness: Brightness.dark,
+          surface: Colors.black,
         ),
       ),
       home: _HomePageWithModel(notifications: notifications),
@@ -46,18 +49,21 @@ class _HomePageWithModel extends StatefulWidget {
 class _HomePageWithModelState extends State<_HomePageWithModel> {
   late final TimerModel _model;
   late final HistoryStore _historyStore;
+  late final ScreenKeeper _keeper;
 
   @override
   void initState() {
     super.initState();
     _historyStore = HistoryStore();
+    _keeper = WakelockScreenKeeper();
     _model = TimerModel(
       notifier: widget.notifications,
-      onTimerEvent: (total, completed) async {
+      onTimerEvent: (total, completed, startedAt) async {
         await _historyStore.add(
           TimerHistory(
             totalSeconds: total.inSeconds,
-            triggeredAt: DateTime.now(),
+            // 记录用户点开始定时的时刻，而非结束/停止时刻。
+            triggeredAt: startedAt,
             completed: completed,
           ),
         );
@@ -95,6 +101,8 @@ class _HomePageWithModelState extends State<_HomePageWithModel> {
     return HomePage(
       model: _model,
       historyStore: _historyStore,
+      keeper: _keeper,
+      notifications: widget.notifications,
       onOpenAbout: _showAbout,
     );
   }

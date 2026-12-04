@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #000;
+    color: #fff;
+    font-family: "HarmonyOS Sans", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    display: flex;
+    gap: 40px;
+    padding: 40px;
+  }
+  .phone {
+    width: 412px;
+    height: 892px;
+    background: #000;
+    border: 1px solid #333;
+    border-radius: 24px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .label { position: absolute; top: -28px; left: 0; color: #888; font-size: 14px; }
+  .topbar { width: 100%; display: flex; justify-content: flex-end; padding: 18px 20px 0; }
+  .menu-btn { width: 28px; height: 28px; opacity: .85; }
+  .ring-wrap { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; }
+  .controls { display: flex; align-items: center; gap: 64px; padding-bottom: 56px; }
+  .ctrl-btn {
+    width: 68px; height: 68px; border-radius: 50%;
+    background: #1c1c1e;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .play-btn {
+    width: 92px; height: 92px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #3d6bff, #1f3fd8);
+    box-shadow: 0 0 40px rgba(41, 98, 255, .35);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .shade {
+    width: 412px; border-radius: 24px; border: 1px solid #333;
+    padding: 24px 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .notif {
+    background: #1f2022; border-radius: 28px; padding: 18px 20px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .notif .time { font-size: 40px; font-weight: 300; letter-spacing: 1px; }
+  .notif .app  { color: #9aa0a6; font-size: 15px; margin-left: 6px; }
+  .notif .spacer { flex: 1; }
+  .nbtn { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .nbtn.pause { background: #3a3b3d; }
+  .nbtn.stop  { background: #2b5cd9; }
+</style>
+</head>
+<body>
+
+<!-- 效果图 1：主界面 空闲态（满环） -->
+<div class="phone">
+  <div class="label">▲ 主界面 · 空闲（100%）</div>
+  <div class="topbar">
+    <svg class="menu-btn" viewBox="0 0 24 24" fill="#e8eaed">
+      <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
+    </svg>
+  </div>
+  <div class="ring-wrap"><canvas id="ring1" width="760" height="760" style="width:380px;height:380px;"></canvas></div>
+  <div class="controls">
+    <div class="ctrl-btn">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#e8eaed" stroke-width="2" stroke-linecap="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/>
+      </svg>
+    </div>
+    <div class="play-btn">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="#dfe5ff"><polygon points="8,5 19,12 8,19"/></svg>
+    </div>
+    <!-- 空闲态隐藏右侧按钮 -->
+  </div>
+</div>
+
+<!-- 效果图 2：主界面 运行中（剩 50%） -->
+<div class="phone">
+  <div class="label">▲ 主界面 · 运行中（剩 50%，尾部花瓣熄灭）</div>
+  <div class="topbar">
+    <svg class="menu-btn" viewBox="0 0 24 24" fill="#e8eaed">
+      <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
+    </svg>
+  </div>
+  <div class="ring-wrap"><canvas id="ring2" width="760" height="760" style="width:380px;height:380px;"></canvas></div>
+  <div class="controls">
+    <div class="ctrl-btn">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#e8eaed" stroke-width="2" stroke-linecap="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/>
+      </svg>
+    </div>
+    <div class="play-btn" style="background:radial-gradient(circle at 35% 30%, #555, #222); box-shadow:none;">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></svg>
+    </div>
+    <div class="ctrl-btn">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8eaed" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- 效果图 3：通知栏（维持原方案） -->
+<div class="shade" style="background:#0d0e10;">
+  <div class="label" style="top:6px;">▲ 通知栏 · 运行中常驻通知</div>
+  <div class="notif" style="margin-top:24px;">
+    <div class="time">56:48</div>
+    <div class="app">计时器</div>
+    <div class="spacer"></div>
+    <div class="nbtn pause">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></svg>
+    </div>
+    <div class="nbtn stop">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 004 对齐版花瓣环 =====
+// 24 片水滴形花瓣，每色 6 片；从 12 点顺时针：红(12-3) 橙(3-6) 黄(6-9) 蓝(9-12)
+const COLORS = ['#E23A38', '#F59B07', '#FADC06', '#1F55B4']; // 红 橙 黄 蓝（004 取色）
+const N = 24, PER_GROUP = N / 4;
+const GAP_DEG = 7.5;          // 花瓣间隙（度）
+const R_OUT = 0.86, R_IN = 0.42; // 花瓣外端/内端半径比例（更短）
+const W_OUT = 0.09, W_IN = 0.042; // 更胖，但根部/外端都不重叠
+
+function drawPetals(ctx, cx, cy, R, lit) {
+  const segDeg = 360 / N;
+  for (let i = 0; i < N; i++) {
+    const t = lit - i; // >1 全亮 0~1 渐隐 <0 熄灭
+    const centerDeg = i * segDeg + segDeg / 2 - 90;
+    const a = centerDeg * Math.PI / 180;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const px = -sa, py = ca; // 垂直方向
+    const r0 = R * R_IN, r1 = R * R_OUT;
+    const w0 = R * W_IN, w1 = R * W_OUT;
+    if (t <= 0) ctx.fillStyle = '#242527';
+    else {
+      ctx.fillStyle = COLORS[Math.floor(i / PER_GROUP) % 4];
+      ctx.globalAlpha = Math.min(1, t);
+    }
+    ctx.beginPath();
+    // 内端（窄）
+    ctx.moveTo(cx + ca*r0 + px*w0, cy + sa*r0 + py*w0);
+    ctx.lineTo(cx + ca*r0 - px*w0, cy + sa*r0 - py*w0);
+    // 外端（宽，圆弧收尾）
+    ctx.arc(cx + ca*r1, cy + sa*r1, w1,
+            Math.atan2(-py, -px), Math.atan2(py, px), false);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ===== 七段数码管渲染 =====
+const SEG = {
+  a:[0,0,1,0], b:[1,0,1,0], c:[1,0,0,0], d:[0,0,0,0], // 占位不用
+};
+const DIGIT_SEGS = {
+  0:'abcdef', 1:'bc', 2:'abged', 3:'abgcd', 4:'fgbc', 5:'afgcd',
+  6:'afgedc', 7:'abc', 8:'abcdefg', 9:'abcfgd'
+};
+function drawSegDigit(ctx, ch, x, y, w, h, color, weight) {
+  const map = DIGIT_SEGS[ch];
+  const on = (s) => map && map.includes(s);
+  const t = w * 0.16; // 笔画粗细
+  ctx.strokeStyle = color; ctx.lineWidth = t; ctx.lineCap = 'round';
+  const L = (x1,y1,x2,y2) => { ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); };
+  if (on('a')) L(x+weight, y, x+w-weight, y);            // 上
+  if (on('b')) L(x+w, y+weight, x+w, y+h/2-weight/2);    // 右上
+  if (on('c')) L(x+w, y+h/2+weight/2, x+w, y+h-weight);  // 右下
+  if (on('d')) L(x+weight, y+h, x+w-weight, y+h);        // 下
+  if (on('e')) L(x, y+h/2+weight/2, x, y+h-weight);      // 左下
+  if (on('f')) L(x, y+weight, x, y+h/2-weight/2);        // 左上
+  if (on('g')) L(x+weight, y+h/2, x+w-weight, y+h/2);    // 中
+}
+function drawSegText(ctx, text, cx, cy, digitH, color) {
+  const digitW = digitH * 0.62, gap = digitH * 0.16, colonW = digitH * 0.2;
+  const chars = [...text];
+  const totalW = chars.length * digitW + (chars.length-1) * gap;
+  let x = cx - totalW/2;
+  ctx.fillStyle = color;
+  for (const ch of chars) {
+    if (ch === ':') {
+      ctx.beginPath();
+      ctx.arc(x + colonW/2, cy - digitH*0.22, digitH*0.07, 0, 7);
+      ctx.arc(x + colonW/2, cy + digitH*0.22, digitH*0.07, 0, 7);
+      ctx.fill();
+      x += colonW + gap;
+    } else {
+      drawSegDigit(ctx, ch, x, cy - digitH/2, digitW, digitH, color, digitH*0.1);
+      x += digitW + gap;
+    }
+  }
+}
+
+function drawDial(id, progress, timeText) {
+  const cv = document.getElementById(id), ctx = cv.getContext('2d');
+  const cx = cv.width/2, cy = cv.height/2, R = cv.width/2 - 56; // 留足边距，外圈花瓣不被裁切
+  drawPetals(ctx, cx, cy, R, progress * N);
+  // 中央：小字百分比 + 数码管时间（时间块正居中于花瓣环中心）
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#cfd3d7';
+  ctx.font = (R*0.11).toFixed(0) + 'px "Roboto", sans-serif';
+  ctx.fillText(Math.round(progress*100) + '%', cx, cy - R*0.24);
+  drawSegText(ctx, timeText, cx, cy + R*0.05, R*0.16, '#f2f3f5');
+}
+drawDial('ring1', 1.0, '05:00');
+drawDial('ring2', 0.5, '02:30');
+</script>
+</body>
+</html>
